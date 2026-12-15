@@ -16,7 +16,8 @@ TOOLS_MCP_URL = os.environ.get("TOOLS_MCP_URL", "")
 TOOLS_PROFILE = os.environ.get("TOOLS_PROFILE", "")
 
 servers = {}
-if TOOLS_MCP_URL:
+# Skip a value that isn't a URL, such as the placeholder copied from .env.example.
+if TOOLS_MCP_URL.startswith(("https://", "http://")):
     servers["tools"] = {
         "transport": "http",
         "url": f"{TOOLS_MCP_URL.split('?')[0]}?mode=search",

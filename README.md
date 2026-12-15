@@ -37,12 +37,24 @@ it can run in the background to take work off your plate. Built on
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs the right Python for you)
 - A [LangSmith](https://smith.langchain.com) workspace on a Plus or Enterprise plan
-- A model: an [Anthropic](https://console.anthropic.com/settings/keys) or
-  [OpenAI](https://platform.openai.com/api-keys) API key, or the
-  [LangSmith LLM Gateway](#optional-use-the-llm-gateway)
+- The [LangSmith CLI](https://docs.langchain.com/langsmith/langsmith-cli#install), version 0.2.30 or later
 - A Slack workspace where you can install apps
 
-### 1. Clone and install
+The agent runs on Kimi K3 through the [LLM Gateway](https://docs.langchain.com/langsmith/llm-gateway)
+by default, so you don't need a model provider key. To use Claude or GPT with your own key,
+see [Model options](#model-options).
+
+### 1. Sign in to LangSmith
+
+```bash
+langsmith auth login
+```
+
+Approve the sign-in in your browser. `mda` uses this sign-in, so you don't need to create or
+paste a LangSmith API key. To use an API key instead, for example in CI, see
+[LangSmith API key and workspace](#langsmith-api-key-and-workspace).
+
+### 2. Clone and install
 
 ```bash
 git clone https://github.com/langchain-samples/Persistent-Agent.git
@@ -51,50 +63,22 @@ uv sync
 cp .env.example .env
 ```
 
-### 2. Get a key and connect tools
+`.env` is ready to deploy as copied: its one active line sets the model. Keep `.env` private.
 
-- **Create a LangSmith personal access token (PAT) and copy your workspace ID.** [Step-by-step instructions →](#langsmith-api-key-and-workspace)
-- **Connect built-in tools such as Slack and copy your tool kit's MCP URL.** [Step-by-step instructions →](#tool-server-setup)
-
-### 3. Fill in `.env`
-
-First, fill in the three values you collected in step 2:
-
-```dotenv
-LANGSMITH_API_KEY=<your-langsmith-personal-access-token>
-LANGSMITH_WORKSPACE_ID=<your-workspace-id>
-TOOLS_MCP_URL=<your-tool-kit-mcp-url>
-```
-
-#### Configure the language model
-
-Add these lines to the same `.env` file to use **Claude Opus directly through Anthropic**.
-The Anthropic key authorizes and pays for model calls; it is separate from your LangSmith PAT.
-Get it from the [Anthropic console](https://console.anthropic.com/settings/keys).
-
-```dotenv
-AGENT_MODEL=anthropic:claude-opus-5-5
-ANTHROPIC_API_KEY=<your-anthropic-api-key>
-```
-
-For GPT with an OpenAI key or the optional LLM Gateway, see the
-[model setup deep dive](#model-options). Choose one model configuration.
-
-Keep `.env` private.
-
-### 4. Deploy and open Slack
+### 3. Deploy and open Slack
 
 ```bash
 uv run mda deploy
 ```
 
-Run this from the repository directory with your PAT saved in `.env`. If your shell already
-exports a LangSmith key, follow the [environment loading help](#does-deploy-need-an-exported-api-key)
-to avoid deploying with the wrong credential.
-
 Open the Slack authorization link if prompted, approve the app, then return to the terminal
-and press **Enter**. When deployment finishes, DM the bot **“hi”** and follow any app
-connection prompts. [Slack setup and first-run checks →](#deploy-and-connect-slack)
+and press **Enter**. When deployment finishes, DM the bot **“hi”**.
+[Slack setup and first-run checks →](#deploy-and-connect-slack)
+
+### 4. Optional: connect your apps
+
+Connect tools such as Gmail, GitHub, Slack and Linear with a tool kit, put its MCP URL in
+`TOOLS_MCP_URL` in `.env`, and deploy again. [Step-by-step instructions →](#tool-server-setup)
 
 ---
 
@@ -111,6 +95,9 @@ focus on the relevant controls. Names such as **Demo Workspace** are examples; u
 workspace throughout.
 
 ## LangSmith API key and workspace
+
+**You only need this section if you don't use `langsmith auth login`,** for example in CI.
+A key in `.env` takes priority over the sign-in.
 
 **Use a Personal Access Token (PAT) for this setup.** If you already created one,
 keep using it in `LANGSMITH_API_KEY` throughout this walkthrough.
@@ -409,27 +396,28 @@ start; it then follows that thread and stays quiet when it has nothing useful to
 
 ## Model options
 
-All three options are supported by the installed dependencies. Choose one `AGENT_MODEL`;
+All four options are supported by the installed dependencies. Choose one `AGENT_MODEL`;
 the agent does not automatically switch providers when a key is missing or a model fails.
 
 | Option | `AGENT_MODEL` | Credentials |
 |---|---|---|
-| **Claude Opus — default** | `anthropic:claude-opus-5-5` | `ANTHROPIC_API_KEY` in `.env`. |
+| **Kimi K3 on the LLM Gateway — default** | `langsmith:moonshotai/kimi-k3` | None. LangChain hosts the model; calls use your workspace's [Gateway Credits](https://docs.langchain.com/langsmith/llm-gateway-credits). |
+| **Claude Opus — direct Anthropic** | `anthropic:claude-opus-5-5` | `ANTHROPIC_API_KEY` in `.env`. |
 | **GPT — direct OpenAI** | `openai:gpt-6.1-sol` | `OPENAI_API_KEY` in `.env`. |
 | **LLM Gateway — Opus example** | `langsmith:anthropic/claude-opus-5-5` | LangSmith gateway access and an Anthropic provider secret in the deployment's workspace. |
 
-**Tool Gateway works with all three.** Keep the same `TOOLS_MCP_URL` to use your connected
+**Tool Gateway works with all of them.** Keep the same `TOOLS_MCP_URL` to use your connected
 apps regardless of the selected model. The LLM Gateway selects and routes model calls;
 Tool Gateway supplies tools. Every option still needs LangSmith deployment access.
 
 ### Use your own provider key
 
 Choose **one** configuration in `.env` and redeploy. Replace or comment out the previous
-`AGENT_MODEL` line so there is only one active value. Direct Opus is the default when
-`AGENT_MODEL` is unset or empty. Both provider packages are already included in this repository.
+`AGENT_MODEL` line so there is only one active value. Kimi K3 on the LLM Gateway is the
+default when `AGENT_MODEL` is unset or empty. Both provider packages are already included in this repository.
 An Anthropic API key requires API billing; a Claude chat subscription alone does not supply it.
 
-**Claude Opus (the default and quickstart):**
+**Claude Opus:**
 
 ```dotenv
 AGENT_MODEL=anthropic:claude-opus-5-5
@@ -443,14 +431,14 @@ AGENT_MODEL=openai:gpt-6.1-sol
 OPENAI_API_KEY=<your-openai-api-key>
 ```
 
-Use a model your provider account can access. Keep `LANGSMITH_API_KEY`,
-`LANGSMITH_WORKSPACE_ID`, and `TOOLS_MCP_URL` from the quickstart in either case. They still
-configure deployment and tools even when model calls go directly to the provider.
+Use a model your provider account can access. Your LangSmith sign-in and `TOOLS_MCP_URL`
+still configure deployment and tools when model calls go directly to the provider.
 
-### Optional: use the LLM Gateway
+### Optional: use your own provider on the LLM Gateway
 
-Skip this section if you followed the direct-provider quickstart. The gateway is useful
-when your team wants centrally managed model credentials and policies.
+The quickstart's Kimi K3 already runs on the gateway with no setup. Follow these steps to
+route a model from your own provider account, such as Claude, through the gateway, which is
+useful when your team wants centrally managed model credentials and policies.
 
 1. In LangSmith, select the **same workspace** as your deployment.
 2. In **Settings → Workspace → Secrets**, add your provider key as a workspace secret
@@ -483,7 +471,7 @@ See [gateway setup](https://docs.langchain.com/langsmith/llm-gateway-admin-setup
 | “Tool preview is unavailable” | Finish the provider's **Connect** flow, wait for success, and return to LangSmith. |
 | A server reports an invalid workspace credential | Ask its workspace admin to update that server's credential; retry loading tools afterward. |
 | LangSmith `401` / `403`, or deployment goes to the wrong workspace | Check key expiration, key permissions, `LANGSMITH_WORKSPACE_ID`, and region. A tracing-only key cannot deploy. |
-| Model authentication error or unexpected LLM Gateway error | Check that there is one active `AGENT_MODEL` line. Use `anthropic:...` with `ANTHROPIC_API_KEY`, or `openai:...` with `OPENAI_API_KEY`, then redeploy. |
+| Model authentication error or unexpected LLM Gateway error | Check that there is one active `AGENT_MODEL` line. Use `langsmith:moonshotai/kimi-k3` with no key, `anthropic:...` with `ANTHROPIC_API_KEY`, or `openai:...` with `OPENAI_API_KEY`, then redeploy. |
 | Bot replies but cannot use apps | Confirm `TOOLS_MCP_URL` is the saved kit's MCP URL, the kit contains tools, and the deployment was updated after changing `.env`. Finish the caller's connection prompts. |
 | A teammate cannot use your kit | Use a **Workspace** kit with workspace servers or built-in integrations, and have the teammate connect their own accounts. |
 | Bot asks you to connect before it answers | The kit includes authenticated servers you have not connected. Complete the DM links or start with the public documentation tool only. |
